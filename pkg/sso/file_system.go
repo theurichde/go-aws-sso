@@ -62,12 +62,15 @@ func processCredentialProcessTemplateWithExeName(exeName string, accountId strin
 	args = append(args, "assume", "-q", "-a", accountId, "-n", roleName, "-p", profile)
 	// Select OS-specific argument quoting for Windows support.
 	for i, arg := range args {
-		if arg != "" && !strings.ContainsAny(arg, " \t\r\n\"\\$`'&;|<>()!%*?#") {
-			continue
-		}
 		if runtime.GOOS == "windows" {
+			if arg != "" && !strings.ContainsAny(arg, " \t\r\n\"$`'&;|<>()!%*?#") {
+				continue
+			}
 			args[i] = windows.Argv.Quote(arg)
 		} else {
+			if arg != "" && !strings.ContainsAny(arg, " \t\r\n\"\\$`'&;|<>()!%*?#") {
+				continue
+			}
 			args[i] = unix.SingleQuote.Quote(arg)
 		}
 	}

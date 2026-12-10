@@ -153,6 +153,33 @@ func TestProcessCredentialProcessTemplateWithExeName(t *testing.T) {
 		windowsCredentialProcess string
 	}{
 		{
+			name:      "Windows executable path without spaces",
+			exeName:   `C:\tools\go-aws-sso.exe`,
+			accountId: "accountid",
+			roleName:  "rolename",
+			region:    "region",
+			profile:   "default",
+			fileTemplate: CredentialsFileTemplate{
+				CredentialProcess: `'C:\tools\go-aws-sso.exe' assume -q -a accountid -n rolename -p default`,
+				Region:            "region",
+			},
+			windowsCredentialProcess: `C:\tools\go-aws-sso.exe assume -q -a accountid -n rolename -p default`,
+		},
+		{
+			name:       "Windows executable and config paths without spaces",
+			exeName:    `C:\tools\go-aws-sso.exe`,
+			accountId:  "accountid",
+			roleName:   "rolename",
+			region:     "region",
+			profile:    "china",
+			configPath: `C:\Users\test\AppData\Roaming\go-aws-sso\china.yml`,
+			fileTemplate: CredentialsFileTemplate{
+				CredentialProcess: `'C:\tools\go-aws-sso.exe' --config-path 'C:\Users\test\AppData\Roaming\go-aws-sso\china.yml' assume -q -a accountid -n rolename -p china`,
+				Region:            "region",
+			},
+			windowsCredentialProcess: `C:\tools\go-aws-sso.exe --config-path C:\Users\test\AppData\Roaming\go-aws-sso\china.yml assume -q -a accountid -n rolename -p china`,
+		},
+		{
 			name:       "config path with spaces",
 			exeName:    "go-aws-sso",
 			accountId:  "accountid",
