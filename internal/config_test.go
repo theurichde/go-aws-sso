@@ -5,7 +5,6 @@ import (
 	"github.com/urfave/cli/v2"
 	"gopkg.in/yaml.v3"
 	"os"
-	"path"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -49,12 +48,7 @@ func TestWriteConfig(t *testing.T) {
 		context *cli.Context
 	}
 
-	tempFile := "/tmp/go-aws-sso/generated-config.yaml"
-	defer func(file string) {
-		dir := path.Dir(file)
-		err := os.RemoveAll(dir)
-		fail(err, t)
-	}(tempFile)
+	tempFile := filepath.Join(t.TempDir(), "generated-config.yaml")
 
 	flagSet := flag.NewFlagSet("path", flag.ContinueOnError)
 	flagSet.String("path", tempFile, "")

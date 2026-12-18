@@ -43,11 +43,11 @@ func main() {
 			Name:    "profile",
 			Aliases: []string{"p"},
 			Value:   "default",
-			Usage:   "the profile name you want to set in your ~/.aws/credentials file",
+			Usage:   "the profile name in the shared AWS credentials file",
 		}),
 		altsrc.NewBoolFlag(&cli.BoolFlag{
 			Name:  "persist",
-			Usage: "whether or not you want to write your short-living credentials to ~/.aws/credentials",
+			Usage: "write short-lived credentials to the shared AWS credentials file",
 		}),
 		&cli.BoolFlag{
 			Name:     "force",

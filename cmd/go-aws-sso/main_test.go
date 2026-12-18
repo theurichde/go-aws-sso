@@ -189,7 +189,14 @@ func TestForceRemovesOnlySelectedPortalToken(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "")
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	t.Setenv("TMP", tempDir)
+	t.Setenv("TEMP", tempDir)
+	if got := filepath.Clean(os.TempDir()); got != filepath.Clean(tempDir) {
+		t.Fatalf("temp directory = %q, want %q", got, tempDir)
+	}
 	configPath := filepath.Join(t.TempDir(), "portal.yaml")
 	for _, portal := range []string{"portal-a", "portal-b"} {
 		WriteStructToFile(ClientInformation{StartUrl: portal}, ClientInfoFileDestination(portal, configPath, ""))
@@ -216,6 +223,7 @@ func TestRefreshUsesSelectedPortal(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "")
 	configPath := filepath.Join(t.TempDir(), "portal.yaml")
 	previousPath, previousConfig := CredentialsFilePath, Config
 	CredentialsFilePath = filepath.Join(t.TempDir(), "credentials")
@@ -254,6 +262,7 @@ func TestRefreshUsesLegacyCacheWithoutConfigPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", "")
 	previousPath, previousConfig := CredentialsFilePath, Config
 	CredentialsFilePath = filepath.Join(t.TempDir(), "credentials")
 	defer func() { CredentialsFilePath, Config = previousPath, previousConfig }()
@@ -334,14 +343,18 @@ func (t mockTime) Now() time.Time {
 }
 
 func Test_start(t *testing.T) {
-	os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	temp, err := os.CreateTemp("", "go-aws-sso_start")
-	check(err)
-	CredentialsFilePath = temp.Name()
-	defer func(path string) {
-		os.RemoveAll(path)
-		os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	}(CredentialsFilePath)
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	t.Setenv("TMP", tempDir)
+	t.Setenv("TEMP", tempDir)
+	if got := filepath.Clean(os.TempDir()); got != filepath.Clean(tempDir) {
+		t.Fatalf("temp directory = %q, want %q", got, tempDir)
+	}
+	previousPath, previousConfig := CredentialsFilePath, Config
+	CredentialsFilePath = filepath.Join(tempDir, "credentials")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", CredentialsFilePath)
+	t.Setenv("GO_AWS_SSO_HEADLESS", "1")
+	defer func() { CredentialsFilePath, Config = previousPath, previousConfig }()
 
 	dummyInt := int64(132465)
 	dummy := "dummy"
@@ -408,8 +421,6 @@ func Test_start(t *testing.T) {
 			VerificationUriComplete: &dummy,
 		},
 	}
-
-	_ = os.Setenv("HOME", "/tmp")
 
 	flagSet := flag.NewFlagSet("start", 0)
 	flagSet.String("start-url", "readConfigFile", "")

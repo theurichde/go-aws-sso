@@ -47,9 +47,9 @@ Make working with AWS SSO on local machines an ease.
 * ✅ Choose a role
     * in case there is only one role available this role is taken as default
 * 🥳 Tadaa 🥳
-    * `credentials_process` is written to `~/.aws/credentials` and fetches fresh credentials every time something calls
-      AWS (implementing a proper credentials caching mechanism is up to the calling program)
-    * if you've added the flag `--persist`: short living credentials are written to `~/.aws/credentials`
+    * By default, go-aws-sso writes a `credential_process` entry to the shared credentials file.
+      The calling program runs it to fetch fresh credentials and manages credential caching.
+    * If you add `--persist`, go-aws-sso writes short-lived credentials to the shared credentials file
 
 #### Directly Assume a Role From Command Line
 
@@ -67,8 +67,8 @@ DESCRIPTION:
 OPTIONS:
    --start-url value, -u value     set / override the SSO login start-url. (Example: https://my-login.awsapps.com/start#/)
    --region value, -r value        set / override the AWS region
-   --profile value, -p value       the profile name you want to set in your ~/.aws/credentials file (default: "default")
-   --persist                       whether or not you want to write your short-living credentials to ~/.aws/credentials (default: false)
+   --profile value, -p value       the profile name in the shared AWS credentials file (default: "default")
+   --persist                       write short-lived credentials to the shared AWS credentials file (default: false)
    --force                         removes the temporary access token and forces the retrieval of a new token (default: false)
    --debug                         enables debug logging (default: false)
    --headless                      show the verification URL without opening it in a browser (default: false)
@@ -84,7 +84,7 @@ OPTIONS:
 
 ### Refresh Credentials
 
-Refreshing credentials is only useful, if you persist your credentials (SecretAccessKey etc.) in your `~/.aws/credentials` file
+Use `refresh` to renew short-lived credentials persisted in the shared AWS credentials file.
 
 ```
 $ go-aws-sso help refresh
@@ -100,8 +100,8 @@ DESCRIPTION:
 OPTIONS:
    --start-url value, -u value  set / override the SSO login start-url. (Example: https://my-login.awsapps.com/start#/)
    --region value, -r value     set / override the AWS region
-   --profile value, -p value    the profile name you want to set in your ~/.aws/credentials file (default: "default")
-   --persist                    whether or not you want to write your short-living credentials to ~/.aws/credentials (default: false)
+   --profile value, -p value    the profile name in the shared AWS credentials file (default: "default")
+   --persist                    write short-lived credentials to the shared AWS credentials file (default: false)
    --force                      removes the temporary access token and forces the retrieval of a new token (default: false)
    --debug                      enables debug logging (default: false)
    --headless                   show the verification URL without opening it in a browser (default: false)
@@ -120,7 +120,14 @@ go-aws-sso --config-path "$HOME/sso/portal-a.yaml" config generate --start-url Y
 go-aws-sso --config-path "$HOME/sso/portal-b.yaml" assume --account-id YOUR_ID --role-name YOUR_ROLE_NAME --profile YOUR_PROFILE_NAME
 ```
 
-Cache files stay in `~/.aws/sso/cache/`:
+go-aws-sso defaults to `~/.aws/credentials` for the shared credentials file and `~/.aws/sso/cache/` for its own SSO cache.
+Set `AWS_SHARED_CREDENTIALS_FILE` to use a different credentials file. For example, with
+`AWS_SHARED_CREDENTIALS_FILE=/custom/path/credentials`, go-aws-sso writes credentials to that file and stores its SSO cache in
+`/custom/path/sso/cache/`.
+The AWS SDK handles `AWS_CONFIG_FILE` when `AWS_SDK_LOAD_CONFIG` enables shared config loading. The go-aws-sso credentials
+and cache paths are independent of `AWS_CONFIG_FILE`.
+
+The cache filenames depend on `--config-path`:
 
 - Without `--config-path`: existing `access-token.json` and `last-usage.json` are reused, even with `--start-url`.
 - With `--config-path`: filenames include the portal hostname, e.g. `access-token-company.awsapps.com.json` and `last-usage-company.awsapps.com.json`. Sign in and select an account and role on first use.
@@ -241,8 +248,8 @@ GLOBAL OPTIONS:
    --config-path value          path to the YAML config file (defaults to the OS user config directory/go-aws-sso/config.yml)
    --start-url value, -u value  set / override the SSO login start-url. (Example: https://my-login.awsapps.com/start#/)
    --region value, -r value     set / override the AWS region
-   --profile value, -p value    the profile name you want to set in your ~/.aws/credentials file (default: "default")
-   --persist                    whether or not you want to write your short-living credentials to ~/.aws/credentials (default: false)
+   --profile value, -p value    the profile name in the shared AWS credentials file (default: "default")
+   --persist                    write short-lived credentials to the shared AWS credentials file (default: false)
    --force                      removes the temporary access token and forces the retrieval of a new token (default: false)
    --debug                      enables debug logging (default: false)
    --headless                   show the verification URL without opening it in a browser (default: false)
