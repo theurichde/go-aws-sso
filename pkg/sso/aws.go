@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -88,22 +87,6 @@ func InitClients(region string) (ssooidciface.SSOOIDCAPI, ssoiface.SSOAPI) {
 	ssoClient := sso.New(sess, aws.NewConfig().WithRegion(region))
 
 	return oidcClient, ssoClient
-}
-
-// ClientInfoFileDestination defaults to access-token and adds the portal hostname for custom configs.
-func ClientInfoFileDestination(startUrl string, configPath string, name string) string {
-	if name == "" {
-		name = "access-token"
-	}
-	if configPath != "" && startUrl != "" {
-		portalName := startUrl
-		if portal, err := url.Parse(startUrl); err == nil && portal.Hostname() != "" {
-			portalName = strings.ToLower(portal.Hostname())
-		}
-		name += fmt.Sprintf("-%s", url.QueryEscape(portalName))
-	}
-	homeDir, _ := os.UserHomeDir()
-	return fmt.Sprintf("%s/.aws/sso/cache/%s.json", homeDir, name)
 }
 
 func (ati ClientInformation) isExpired() bool {
