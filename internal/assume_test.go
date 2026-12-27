@@ -6,6 +6,7 @@ import (
 	"flag"
 	"io"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -48,14 +49,18 @@ func (m mockSSOClient) GetRoleCredentials(*sso.GetRoleCredentialsInput) (*sso.Ge
 }
 
 func TestAssumeDirectly(t *testing.T) {
-	os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	temp, err := os.CreateTemp("", "go-aws-sso-assume-directly_")
-	check(err)
-	CredentialsFilePath = temp.Name()
-	defer func(path string) {
-		os.RemoveAll(path)
-		os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	}(CredentialsFilePath)
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	t.Setenv("TMP", tempDir)
+	t.Setenv("TEMP", tempDir)
+	if got := filepath.Clean(os.TempDir()); got != filepath.Clean(tempDir) {
+		t.Fatalf("temp directory = %q, want %q", got, tempDir)
+	}
+	previousPath, previousConfig := CredentialsFilePath, Config
+	CredentialsFilePath = filepath.Join(tempDir, "credentials")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", CredentialsFilePath)
+	t.Setenv("GO_AWS_SSO_HEADLESS", "1")
+	defer func() { CredentialsFilePath, Config = previousPath, previousConfig }()
 
 	dummyInt := int64(132465)
 	dummy := "dummy_assume_directly"
@@ -115,16 +120,18 @@ func TestAssumeDirectly(t *testing.T) {
 }
 
 func TestAssumeDirectly_UsesActualCredentialExpiration(t *testing.T) {
-	os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	temp, err := os.CreateTemp("", "go-aws-sso-assume-directly_")
-	if err != nil {
-		t.Fatalf("creating temp file: %v", err)
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	t.Setenv("TMP", tempDir)
+	t.Setenv("TEMP", tempDir)
+	if got := filepath.Clean(os.TempDir()); got != filepath.Clean(tempDir) {
+		t.Fatalf("temp directory = %q, want %q", got, tempDir)
 	}
-	CredentialsFilePath = temp.Name()
-	defer func(path string) {
-		os.RemoveAll(path)
-		os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	}(CredentialsFilePath)
+	previousPath, previousConfig := CredentialsFilePath, Config
+	CredentialsFilePath = filepath.Join(tempDir, "credentials")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", CredentialsFilePath)
+	t.Setenv("GO_AWS_SSO_HEADLESS", "1")
+	defer func() { CredentialsFilePath, Config = previousPath, previousConfig }()
 
 	expirationUnixMs := time.Now().Add(2 * time.Hour).UnixMilli()
 	expectedExpiration := time.Unix(expirationUnixMs/1000, 0).Format(time.RFC3339)
@@ -183,7 +190,7 @@ func TestAssumeDirectly_UsesActualCredentialExpiration(t *testing.T) {
 	os.Stdout = oldStdout
 
 	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
+	_, err := io.Copy(&buf, r)
 	if err != nil {
 		t.Fatalf("copying stdout: %v", err)
 	}
@@ -204,16 +211,18 @@ func TestAssumeDirectly_UsesActualCredentialExpiration(t *testing.T) {
 }
 
 func TestAssumeDirectly_DoesNotPrintCredentialsToTerminal(t *testing.T) {
-	os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	temp, err := os.CreateTemp("", "go-aws-sso-assume-directly_")
-	if err != nil {
-		t.Fatalf("creating temp file: %v", err)
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	t.Setenv("TMP", tempDir)
+	t.Setenv("TEMP", tempDir)
+	if got := filepath.Clean(os.TempDir()); got != filepath.Clean(tempDir) {
+		t.Fatalf("temp directory = %q, want %q", got, tempDir)
 	}
-	CredentialsFilePath = temp.Name()
-	defer func(path string) {
-		os.RemoveAll(path)
-		os.Remove(os.TempDir() + "/go-aws-sso.lock")
-	}(CredentialsFilePath)
+	previousPath, previousConfig := CredentialsFilePath, Config
+	CredentialsFilePath = filepath.Join(tempDir, "credentials")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", CredentialsFilePath)
+	t.Setenv("GO_AWS_SSO_HEADLESS", "1")
+	defer func() { CredentialsFilePath, Config = previousPath, previousConfig }()
 
 	oldIsTerminal := stdoutIsTerminal
 	stdoutIsTerminal = func() bool { return true }
@@ -274,7 +283,7 @@ func TestAssumeDirectly_DoesNotPrintCredentialsToTerminal(t *testing.T) {
 	os.Stdout = oldStdout
 
 	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
+	_, err := io.Copy(&buf, r)
 	if err != nil {
 		t.Fatalf("copying stdout: %v", err)
 	}

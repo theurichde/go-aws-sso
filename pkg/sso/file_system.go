@@ -1,10 +1,10 @@
 package sso
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
-	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -15,6 +15,8 @@ import (
 	"go.uber.org/zap"
 	"gopkg.in/ini.v1"
 )
+
+const credentialsFileMode = 0600
 
 var CredentialsFilePath = GetCredentialsFilePath()
 
@@ -78,12 +80,6 @@ func processCredentialProcessTemplateWithExeName(exeName string, accountId strin
 	return profileTemplate
 }
 
-func GetCredentialsFilePath() string {
-	homeDir, err := os.UserHomeDir()
-	check(err)
-	return homeDir + "/.aws/credentials"
-}
-
 func WriteAWSCredentialsFile(template *CredentialsFileTemplate, profile string) {
 	if !isFileOrFolderExisting(CredentialsFilePath) {
 		createCredentialsFile()
@@ -92,10 +88,10 @@ func WriteAWSCredentialsFile(template *CredentialsFileTemplate, profile string) 
 }
 
 func createCredentialsFile() {
-	dir := path.Dir(CredentialsFilePath)
+	dir := filepath.Dir(CredentialsFilePath)
 	err := os.MkdirAll(dir, 0755)
 	check(err)
-	f, err := os.OpenFile(CredentialsFilePath, os.O_CREATE, 0644)
+	f, err := os.OpenFile(CredentialsFilePath, os.O_CREATE, credentialsFileMode)
 	check(err)
 	defer f.Close()
 }
@@ -106,8 +102,13 @@ func writeIniFile(template *CredentialsFileTemplate, profile string) {
 
 	recreateSection(template, profile, cfg)
 
+	var contents bytes.Buffer
+	_, err = cfg.WriteTo(&contents)
+	check(err)
+
 	zap.S().Debugf("Saving ini file to %s", CredentialsFilePath)
-	cfg.SaveTo(CredentialsFilePath)
+	err = os.WriteFile(CredentialsFilePath, contents.Bytes(), credentialsFileMode)
+	check(err)
 }
 
 func recreateSection(template *CredentialsFileTemplate, profile string, cfg *ini.File) {
